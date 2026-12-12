@@ -111,6 +111,8 @@ Pro Bildschirm `hall=halle-01`, `hall=halle-02` oder `hall=halle-03` setzen. Der
 
 Verwaltung: **http://localhost:3000/admin**, Standardpasswort `password` (über `ADMIN_PASSWORD` überschreibbar). Die Startseite enthält einen sichtbaren Link „Kiosk-Ansicht“. In der Verwaltung hat jede Halle zusätzlich einen direkten Vorschau- und Kiosk-Link.
 
+Die Verwaltung hat ein linkes Menü für Hallenansicht, Datenquelle, Proalpha-Verbindung, Datenzuordnung, Gerät/​Wochenplan und Projekt/Updates. Rechts ist jeweils ein Bereich sichtbar. Auf schmalen Bildschirmen wird das Menü zur Bereichsauswahl. Der aktive Bereich ist über den URL-Anker direkt aufrufbar (z. B. `/admin#proalpha`); Entwürfe bleiben bei Bereichswechseln erhalten.
+
 Unter „Hallenansicht bearbeiten“ sind die Konfigurationen getrennt: Überschrift, Untertitel, Module, Teamnachricht, Linienfilter und Kennzahlen-Datenquelle gehören zur ausgewählten Halle. Sie können zwischen Hallen wechseln, ohne ungespeicherte Entwürfe zu verlieren; „Einstellungen speichern“ speichert alle Entwürfe gemeinsam. Verlassen der Seite mit Entwürfen löst eine Rückfrage des Browsers aus. Vorschau-Links zeigen den gespeicherten Stand. Die Proalpha-Verbindungsdiagnose und die Gerätesteuerung gelten für die gesamte Installation.
 
 „Standardhalle beim Öffnen“ bestimmt die Halle ohne URL-Parameter. Für die Displays immer eine feste URL verwenden:
