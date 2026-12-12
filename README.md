@@ -1,6 +1,6 @@
 # Sielaff Hallenmonitor
 
-Digitale Produktionsanzeige für Linux-PCs, Raspberry Pi oder einen zentralen Server mit mehreren Browser-Displays. Node.js ab Version 20, keine npm-Abhängigkeiten oder Build-Schritte. Das Original-Sielaff-Logo liegt lokal unter `public/sielaff-logo.svg` (Quelle: https://sielaff.de/fileadmin/Logos/Sielaff-Logo.svg). Die Standortbezeichnung und drei Hallen sind Beispiele; sie werden in `server.mjs` in `halls` angepasst.
+Digitale Produktionsanzeige für Linux-PCs, Raspberry Pi oder einen zentralen Server mit mehreren Browser-Displays. Node.js ab Version 20, keine npm-Abhängigkeiten oder Build-Schritte. Das Original-Sielaff-Logo liegt lokal unter `public/sielaff-logo.svg` (Quelle: https://sielaff.de/fileadmin/Logos/Sielaff-Logo.svg). Die Standortbezeichnung und die drei vorgegebenen Hallen sind Beispiele. Weitere Hallen lassen sich direkt in der Verwaltung anlegen oder kopieren; Namen und Bereiche sind dort bearbeitbar.
 
 ## Start
 
@@ -179,3 +179,16 @@ Zusätzlicher Testbefehl für den RTC-Helfer (führt keinen echten Shutdown aus)
 ```sh
 python3 -m unittest discover -s test -p 'test_*.py'
 ```
+
+
+## Hallen anlegen und kopieren
+
+Unter `/admin#hallen` stehen neben der Hallenwahl **„Neue Halle“** und **„Halle kopieren“** zur Verfügung. Namen, Bereich und eine eindeutige Hallen-ID eingeben, den Entwurf anlegen und anschließend **„Einstellungen speichern“** wählen. Die automatisch vorgeschlagene ID kann vor dem Anlegen angepasst werden; sie besteht aus Kleinbuchstaben, Zahlen und Bindestrichen. Jede ID erzeugt eine eigene Display-URL, z. B. `/?hall=halle-ost&kiosk=1`, und wird an den Kennzahlen-Adapter weitergereicht.
+
+Kopien übernehmen Module, Überschrift, Nachricht, Linienfilter und Verbindungsdaten. Gespeicherte Adapter-Tokens werden beim Speichern ausschließlich serverseitig übernommen und nie an den Browser ausgeliefert. Die Kopie beginnt im Demomodus, damit vor dem Aktivieren echter Zahlen die ERP-Zuordnung für ihre neue Hallen-ID geprüft werden kann. Auch ungespeicherte Hallenentwürfe lassen sich kopieren. Änderungen an einer Kopie beeinflussen die ursprüngliche Ansicht nicht.
+
+Hallenname und Bereich sind nachträglich bearbeitbar. IDs bleiben stabil, damit eingerichtete Fernseher ihre URL weiterverwenden können. Bestehende Hallen werden durch die Hallenverwaltung nicht gelöscht. Bis zu 100 Hallen können in einer Installation gespeichert werden. Neue Display-Links sind erst nach erfolgreichem Speichern verfügbar. Vorhandene Installationen übernehmen ihre bisherigen drei Hallen und Einstellungen automatisch.
+
+## Schrift und Layout
+
+Die Verwaltung nutzt die verfügbare Fensterbreite mit linkem Menü und einem Inhaltsbereich. Größere Beschriftungen, Bedienelemente und Hilfetexte verbessern die Lesbarkeit. Die variable Schrift **Inter** wird lokal aus `public/inter-latin.woff2` geladen und gehört zum Offline-Cache des Dashboards. Es erfolgen beim Öffnen keine Anfragen an Google Fonts. Schriftlizenz: `public/inter-license.txt` (SIL Open Font License 1.1).

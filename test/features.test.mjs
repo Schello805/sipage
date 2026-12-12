@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {migrateConfig,normalizeView,sourceRevision} from '../config.mjs';
+import {migrateConfig,normalizeView,sourceRevision,validateHalls} from '../config.mjs';
 import {validatePower,nextEvent} from '../schedule.mjs';
 import {compareVersions,createUpdateChecker} from '../updates.mjs';
 
@@ -25,4 +25,10 @@ test('Update check finds newer releases, caches requests and does not claim curr
 
 test('Update check falls back to repository version when no release exists',async()=>{
  const check=createUpdateChecker('1.1.0',{fetcher:async url=>url.endsWith('releases/latest')?{status:404}:{status:200,ok:true,json:async()=>({version:'1.1.0'})}});assert.equal((await check()).status,'current');
+});
+
+
+test('Dynamic hall definitions keep stable IDs and reject duplicates or accidental removal',()=>{
+ const c=migrateConfig();const definitions=[...c.halls,{id:'halle-ost',name:'Halle Ost',area:'Verpackung'}];const saved=migrateConfig({...c,halls:definitions,hallViews:{...c.hallViews,'halle-ost':normalizeView({notice:'Nur Ost'})}});assert.equal(saved.halls.length,4);assert.equal(saved.hallViews['halle-ost'].notice,'Nur Ost');assert.equal(saved.halls[1].target,320);
+ assert.throws(()=>validateHalls([...definitions,{id:'halle-ost',name:'Andere Halle'}]),/eindeutig/);assert.throws(()=>validateHalls([...definitions,{id:'andere',name:'HALLE OST'}]),/eindeutig/);assert.throws(()=>validateHalls(definitions.slice(1),c.halls),/entfernt/);assert.throws(()=>validateHalls([{id:'../secret',name:'Unsicher'}]),/Hallen-IDs/);
 });

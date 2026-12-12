@@ -71,3 +71,23 @@ test('Hall editors stay independent; real values survive an upstream outage and 
  online=true;r=await post({hall:'halle-01',hallViews:{'halle-01':{source:{token:'new-private'}}}});assert.equal(r.status,200);online=false;r=await fetch(base+'/api/production?hall=halle-01');assert.equal(r.status,400,'Snapshot from different source credentials must not be used');
  }finally{if(child)await stop();await new Promise(r=>mock.close(r));await rm(temp,{recursive:true,force:true});}
 });
+
+test('New and copied halls persist independently with private source tokens and their own display IDs',async()=>{
+ const temp=await mkdtemp(path.join(os.tmpdir(),'hallmonitor-halls-'));
+ const reservation=http.createServer();await listen(reservation);const port=reservation.address().port;await new Promise(r=>reservation.close(r));
+ const requests=[];const mock=http.createServer((req,res)=>{requests.push({url:req.url,authorization:req.headers.authorization});res.setHeader('Content-Type','application/json');res.end(JSON.stringify(production));});const mockUrl=await listen(mock);let child;
+ const base=`http://127.0.0.1:${port}`;
+ async function start(){child=spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:String(port),HOST:'127.0.0.1',ADMIN_PASSWORD:'password',CONFIG_FILE:path.join(temp,'config.json')},stdio:['ignore','pipe','pipe']});await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Server did not start')),5000);child.stdout.once('data',()=>{clearTimeout(timeout);resolve();});child.once('exit',code=>{clearTimeout(timeout);reject(new Error('Server exited '+code));});});}
+ async function stop(){child.kill('SIGTERM');await once(child,'exit');child=null;}
+ try{await start();const login=await fetch(base+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:'password'})});const cookie=login.headers.get('set-cookie').split(';')[0];const post=async data=>fetch(base+'/api/config',{method:'POST',headers:{'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify(data)});
+ const original=await (await fetch(base+'/api/config')).json();let r=await post({hall:'halle-01',notice:'Original',source:{mode:'api',url:mockUrl,endpoint:'/display',token:'copy-secret'}});assert.equal(r.status,200);
+ const halls=[...original.halls,{id:'halle-neu',name:'Halle Neu',area:'Neuer Bereich'},{id:'verpackung',name:'Verpackung',area:'Versand'}];
+ const changes={hall:'verpackung',halls,hallViews:{'halle-neu':{notice:'Neu',source:{mode:'demo'}},verpackung:{copyFrom:'halle-01',source:{mode:'demo',token:''},widgets:{weekly:false}}}};
+ r=await fetch(base+'/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(changes)});assert.equal(r.status,401);
+ r=await post(changes);assert.equal(r.status,200);const admin=await (await fetch(base+'/api/admin/config',{headers:{Cookie:cookie}})).json();assert.equal(admin.halls.length,5);assert.equal(admin.hallViews.verpackung.source.hasToken,true);assert.equal(admin.hallViews.verpackung.source.token,undefined);assert.equal(admin.hallViews.verpackung.notice,'Original');assert.equal(admin.hallViews['halle-01'].widgets.weekly,true);assert.equal(admin.hallViews.verpackung.widgets.weekly,false);
+ r=await post({hall:'verpackung',hallViews:{verpackung:{notice:'Eigene Nachricht',source:{mode:'api',token:''}}}});assert.equal(r.status,200);assert.ok(requests.some(r=>r.url.includes('hall=verpackung')&&r.authorization==='Bearer copy-secret'));
+ const pub=await (await fetch(base+'/api/config?hall=verpackung')).json();assert.equal(pub.notice,'Eigene Nachricht');assert.equal(pub.views['halle-01'].notice,'Original');assert.ok(!JSON.stringify(pub).includes('copy-secret'));
+ const duplicate=await post({...changes,halls:[...halls,{id:'verpackung',name:'Doppelt'}]});assert.equal(duplicate.status,400);
+ await stop();await start();const after=await (await fetch(base+'/api/config?hall=verpackung')).json();assert.equal(after.halls.length,5);assert.equal(after.notice,'Eigene Nachricht');const data=await (await fetch(base+'/api/production?hall=verpackung')).json();assert.equal(data.hall.id,'verpackung');assert.equal(data.hall.area,'Versand');const demo=await (await fetch(base+'/api/production?hall=halle-neu')).json();assert.equal(demo.demo,true);assert.equal(demo.hall.name,'Halle Neu');
+ }finally{if(child)await stop();await new Promise(r=>mock.close(r));await rm(temp,{recursive:true,force:true});}
+});
