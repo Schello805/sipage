@@ -1,0 +1,14 @@
+[Unit]
+Description=SIPAGE RTC-Wake und geplanter Shutdown
+After=local-fs.target
+ConditionPathExists=/opt/hallenmonitor/data/config.json
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/python3 /usr/local/libexec/sipage-power.py --config /opt/hallenmonitor/data/config.json
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/hallenmonitor/data /sys/class/rtc
+PrivateTmp=true
