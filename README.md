@@ -203,7 +203,7 @@ Unter `/admin#hallen` stehen neben der Hallenwahl **„Neue Halle“** und **„
 
 Kopien übernehmen Module, Überschrift, Nachricht, Linienfilter und Verbindungsdaten. Gespeicherte Adapter-Tokens werden beim Speichern ausschließlich serverseitig übernommen und nie an den Browser ausgeliefert. Die Kopie beginnt im Demomodus, damit vor dem Aktivieren echter Zahlen die ERP-Zuordnung für ihre neue Hallen-ID geprüft werden kann. Auch ungespeicherte Hallenentwürfe lassen sich kopieren. Änderungen an einer Kopie beeinflussen die ursprüngliche Ansicht nicht.
 
-Hallenname und Bereich sind nachträglich bearbeitbar. IDs bleiben stabil, damit eingerichtete Fernseher ihre URL weiterverwenden können. Bestehende Hallen werden durch die Hallenverwaltung nicht gelöscht. Bis zu 100 Hallen können in einer Installation gespeichert werden. Neue Display-Links sind erst nach erfolgreichem Speichern verfügbar. Vorhandene Installationen übernehmen ihre bisherigen drei Hallen und Einstellungen automatisch.
+Hallenname und Bereich sind nachträglich bearbeitbar. IDs bleiben stabil, damit eingerichtete Fernseher ihre URL weiterverwenden können. Hallen können über „Halle löschen“ in den lokalen Papierkorb verschoben und über „Gelöschte Hallen wiederherstellen“ zurückgeholt werden. Die letzte aktive Halle ist geschützt. Bis zu 100 Hallen können in einer Installation gespeichert werden. Neue Display-Links sind erst nach erfolgreichem Speichern verfügbar. Vorhandene Installationen übernehmen ihre bisherigen drei Hallen und Einstellungen automatisch.
 
 ## Schrift und Layout
 
@@ -221,4 +221,15 @@ Die Vorlage für die IT enthält Hallenname, ID und benötigte Leseschnittstelle
 
 Die Wochenbalken zeigen ihre Mengen dauerhaft an: bei ausreichend hohen Balken kontrastreich innen, bei kleinen oder Nullwerten darüber. Die Platzierung passt sich der tatsächlichen Balkenhöhe beim Größenwechsel an. Im Kiosk-Modus sind Liniennamen, Stückzahlen und Fortschrittsbalken vergrößert. Die Fernlesbarkeit muss am Fernseher unter den tatsächlichen Lichtbedingungen und aus der vorgesehenen Entfernung geprüft werden.
 
-Vollständiges CRUD ist nicht für alle Bereiche umgesetzt: Hallen können erstellt, gelesen, bearbeitet und kopiert werden; das Löschen von Hallen ist bislang nicht vorgesehen. Proalpha wird ausschließlich lesend angesprochen. Produktionsdaten werden in dieser App nicht erstellt, bearbeitet oder gelöscht.
+App-eigene Hallen und Ansichten unterstützen Erstellen, Lesen, Bearbeiten, Kopieren und Löschen mit Wiederherstellung. Verbindungen und gespeicherte Tokens können über die jeweiligen Entfernen-Schaltflächen gelöscht werden. Proalpha wird ausschließlich lesend angesprochen. Produktionsdaten werden in dieser App nicht erstellt, bearbeitet oder gelöscht.
+
+
+## App-Daten löschen und wiederherstellen
+
+„Halle löschen“ entfernt die ausgewählte Halle samt Ansicht aus dem aktiven Betrieb. Die App verschiebt sie in den lokalen Papierkorb; sie kann dort wiederhergestellt werden. Die Standardhalle wird bei Bedarf auf eine verbleibende Halle umgestellt. Mindestens eine aktive Halle muss bestehen bleiben. Ein ungespeicherter Hallenentwurf kann direkt verworfen werden; vor dem Löschen gespeicherter Hallen müssen offene Entwürfe gespeichert werden.
+
+Die API verwendet `DELETE /api/halls/{id}` und `POST /api/halls/{id}/restore` und verlangt eine Admin-Anmeldung. Aktive Hallen-URLs bleiben beim Bearbeiten stabil; gelöschte IDs sind bis zur Wiederherstellung für eine Neuanlage gesperrt. Stale Admin-Entwürfe können Hallen nicht wiederbeleben. Der Papierkorb bleibt einschließlich Verbindungsdaten in der geschützten lokalen Konfiguration für eine Wiederherstellung gespeichert; die Admin-API liefert davon nur Name, ID und Löschdatum aus.
+
+Server-Caches der gelöschten Hallen werden bereinigt. Online-Displays entfernen auch ihre Browser-Snapshots beim nächsten Konfigurationsabruf und zeigen bei entfernten Hallen einen Hinweis, statt auf eine fremde Halle auszuweichen. Ein vollständig offline befindliches Display kann die Löschung erst nach Wiederverbindung erkennen und zeigt bis dahin gegebenenfalls seinen ausdrücklich gekennzeichneten alten Datenstand.
+
+„Adapter-Token entfernen“, „Datenquelle entfernen“, „Proalpha-Token entfernen“ und „Verbindung entfernen“ sind speicherbare Änderungen der lokalen App-Konfiguration. Beim Entfernen eines Adapter-Tokens wird der Livebetrieb der Halle deaktiviert; sie wechselt zu Demodaten. Bei Quellenänderungen wird der zugehörige Servercache entfernt. Leere Token-Felder ohne Entfernen-Aktion behalten vorhandene Schlüssel bei. Texte lassen sich durch Leeren der Eingabefelder entfernen; Module werden durch die Schalter deaktiviert. Globale Geräte- und Programmeinstellungen bleiben einzelne bearbeitbare Einstellungen und sind keine separaten ERP-Datensätze. Es werden keine Produktionsdatensätze im ERP verändert oder gelöscht.

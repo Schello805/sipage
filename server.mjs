@@ -1,5 +1,5 @@
 import http from 'node:http';
-import {readFile,writeFile,mkdir,rename} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,rename,rm} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -32,10 +32,11 @@ function validateProduction(d){const quantity=v=>Number.isFinite(v)&&v>=0;const 
 async function fetchProduction(source,hall,hallList=config.halls){validateSource(source);const url=endpointUrl(source.url,source.endpoint);url.searchParams.set('hall',hall);const d=validateProduction(await readJson(url,source.token?{Authorization:`Bearer ${source.token}`} : {}));return {...d,hall:hallList.find(h=>h.id===hall),demo:false,stale:false,updatedAt:d.updatedAt||new Date().toISOString()};}
 async function production(hall){const source=config.hallViews[hall].source;if(source.mode==='demo')return demo(hall);const revision=sourceRevision(source);try{const data=await fetchProduction(source,hall);const entry={revision,cachedAt:new Date().toISOString(),data};productionCache.set(hall,entry);try{await atomicJson(path.join(dataDir,'cache',hall+'.json'),entry);}catch{console.error('Produktionscache konnte nicht gespeichert werden.');}return data;}catch(e){let entry=productionCache.get(hall);if(!entry){try{entry=JSON.parse(await readFile(path.join(dataDir,'cache',hall+'.json'),'utf8'));validateProduction(entry.data);}catch{entry=null;}}
  if(entry?.revision===revision)return {...entry.data,stale:true,cachedAt:entry.cachedAt,lastError:e.message};throw e;}}
-function adminConfig(){const views=Object.fromEntries(config.halls.map(h=>[h.id,secretView(config.hallViews[h.id])]));return {...config,...views[config.hall],hallViews:views,proalpha:{...config.proalpha,token:undefined,hasToken:!!config.proalpha.token},halls:config.halls,version,projectUrl};}
+function adminConfig(){const views=Object.fromEntries(config.halls.map(h=>[h.id,secretView(config.hallViews[h.id])]));return {...config,...views[config.hall],deletedHalls:Object.values(config.deletedHalls).map(v=>({id:v.hall.id,name:v.hall.name,deletedAt:v.deletedAt})),hallViews:views,proalpha:{...config.proalpha,token:undefined,hasToken:!!config.proalpha.token},halls:config.halls,version,projectUrl};}
 function displayConfig(hall){const views=Object.fromEntries(config.halls.map(h=>[h.id,publicView(config.hallViews[h.id])]));return {hall:config.hall,...views[hall],views,halls:config.halls,version};}
 async function saveConfiguration(b){
  const next=structuredClone(config);next.halls=b.halls?validateHalls(b.halls,config.halls):next.halls;
+ for(const h of next.halls)if(Object.hasOwn(config.deletedHalls,h.id))throw new Error('Diese Hallen-ID liegt im Papierkorb. Bitte die Halle wiederherstellen oder eine andere ID wählen.');
  const checkHall=id=>{if(!next.halls.some(h=>h.id===id))throw new Error('Unbekannte Halle');return id;};
  const selected=checkHall(b.hall||config.hall);next.hall=b.defaultHall?checkHall(b.defaultHall):config.hall;
  const changes=b.hallViews||{[selected]:b};
@@ -44,14 +45,22 @@ async function saveConfiguration(b){
   if(!value){if(!config.hallViews[id])throw new Error('Für neue Hallen fehlen die Anzeigeeinstellungen.');continue;}
   let previous=config.hallViews[id];
   if(!previous&&value.copyFrom){if(!Object.hasOwn(config.hallViews,value.copyFrom))throw new Error('Die zu kopierende Halle existiert noch nicht auf dem Server. Bitte zuerst speichern.');previous=config.hallViews[value.copyFrom];}
-  const view=normalizeView(value,previous||defaultView);validateSource(view.source);
+  const view=normalizeView(value,previous||defaultView);if(value.source?.clearToken&&!value.source.token)view.source.mode='demo';validateSource(view.source);
   if(view.source.mode==='api'&&(id===selected||!config.hallViews[id]||sourceRevision(view.source)!==sourceRevision(config.hallViews[id].source)))await fetchProduction(view.source,id,next.halls);
   next.hallViews[id]=view;
  }
  for(const id of Object.keys(changes))checkHall(id);
- if(b.proalpha){next.proalpha={...config.proalpha,...b.proalpha};if(!b.proalpha.token)next.proalpha.token=config.proalpha.token;if(next.proalpha.url)serverAddress(next.proalpha.url);}
+ if(b.proalpha){next.proalpha={...config.proalpha,...b.proalpha};if(b.proalpha.clearToken)next.proalpha.token=b.proalpha.token||'';else if(!b.proalpha.token)next.proalpha.token=config.proalpha.token;delete next.proalpha.clearToken;if(next.proalpha.url)serverAddress(next.proalpha.url);}
  if(b.power){next.power=validatePower(b.power);if(next.power.enabled){const status=await powerStatus(next.power,dataDir);if(!status.helperReady)throw new Error(status.message);}}
- await atomicJson(configFile,next);config=next;return {ok:true};
+ const changedSources=next.halls.filter(h=>!config.hallViews[h.id]||sourceRevision(next.hallViews[h.id].source)!==sourceRevision(config.hallViews[h.id].source)).map(h=>h.id);await atomicJson(configFile,next);config=next;for(const id of changedSources){productionCache.delete(id);try{await rm(path.join(dataDir,'cache',id+'.json'),{force:true});}catch{console.error('Veralteter Quellen-Cache konnte nicht entfernt werden.');}}return {ok:true};
+}
+async function deleteHall(id){
+ hallId(id);if(config.halls.length<=1)throw new Error('Die letzte Halle kann nicht gelöscht werden. Mindestens eine Hallenansicht muss bestehen bleiben.');
+ const next=structuredClone(config);next.deletedHalls[id]={hall:next.halls.find(h=>h.id===id),view:next.hallViews[id],deletedAt:new Date().toISOString()};next.halls=next.halls.filter(h=>h.id!==id);delete next.hallViews[id];if(next.hall===id)next.hall=next.halls[0].id;
+ await atomicJson(configFile,next);config=next;productionCache.delete(id);try{await rm(path.join(dataDir,'cache',id+'.json'),{force:true});}catch{console.error('Cache der gelöschten Halle konnte nicht entfernt werden.');}return {ok:true,defaultHall:next.hall};
+}
+async function restoreHall(id){
+ if(!Object.hasOwn(config.deletedHalls,id))throw new Error('Diese Halle liegt nicht im Papierkorb.');const next=structuredClone(config),saved=next.deletedHalls[id];next.halls=validateHalls([...next.halls,saved.hall],next.halls);next.hallViews[id]=saved.view;delete next.deletedHalls[id];await atomicJson(configFile,next);config=next;return {ok:true};
 }
 const server=http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://localhost');
@@ -59,6 +68,8 @@ const server=http.createServer(async(req,res)=>{try{
  const ip=req.socket.remoteAddress,attempt=loginAttempts.get(ip);if(attempt&&attempt.count>=10&&Date.now()-attempt.since<60000)return send(res,429,{error:'Zu viele Anmeldeversuche. Bitte eine Minute warten.'});
  const b=await body(req);if(b.password!==adminPassword){loginAttempts.set(ip,{count:attempt&&Date.now()-attempt.since<60000?attempt.count+1:1,since:attempt&&Date.now()-attempt.since<60000?attempt.since:Date.now()});return send(res,401,{error:'Das Passwort ist nicht korrekt.'});}
  loginAttempts.delete(ip);for(const [key,expiry] of sessions)if(expiry<Date.now())sessions.delete(key);const token=crypto.randomBytes(32).toString('hex');sessions.set(token,Date.now()+8*3600000);res.setHeader('Set-Cookie',`session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${process.env.COOKIE_SECURE==='1'?'; Secure':''}`);return send(res,200,{ok:true});}
+ const hallAction=/^\/api\/halls\/([a-z0-9][a-z0-9-]{0,62})(\/restore)?$/.exec(url.pathname);
+ if(hallAction&&((req.method==='DELETE'&&!hallAction[2])||(req.method==='POST'&&hallAction[2]))){requireAdmin(req);const job=saveQueue.then(()=>hallAction[2]?restoreHall(hallAction[1]):deleteHall(hallAction[1]));saveQueue=job.catch(()=>{});return send(res,200,await job);}
  if(req.method==='GET'&&url.pathname==='/api/session')return send(res,200,{authenticated:authorized(req)});
  if(req.method==='POST'&&url.pathname==='/api/logout'){sessions.delete(sessionToken(req));res.setHeader('Set-Cookie','session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');return send(res,200,{ok:true});}
  if(req.method==='GET'&&url.pathname==='/api/admin/config'){requireAdmin(req);return send(res,200,adminConfig());}
@@ -67,8 +78,8 @@ const server=http.createServer(async(req,res)=>{try{
  if(req.method==='POST'&&url.pathname==='/api/power/action'){requireAdmin(req);const b=await body(req);if(b.confirm!==true)throw new Error('Geräteaktion muss ausdrücklich bestätigt werden.');return send(res,200,await powerRequest(b.action,config.power,dataDir));}
  if(req.method==='GET'&&url.pathname==='/api/config')return send(res,200,displayConfig(hallId(url.searchParams.get('hall')||config.hall)));
  if(req.method==='GET'&&url.pathname==='/api/production')return send(res,200,await production(hallId(url.searchParams.get('hall')||config.hall)));
- if(req.method==='POST'&&url.pathname==='/api/proalpha/test'){requireAdmin(req);const b=await body(req);const settings={...config.proalpha,...b.proalpha};if(!settings.token)settings.token=config.proalpha.token;return send(res,200,await probeProalpha(settings));}
- if(req.method==='POST'&&url.pathname==='/api/test'){requireAdmin(req);const b=await body(req);const hall=hallId(b.hall||config.hall);const source={...config.hallViews[hall].source,...b.source};if(b.source?.token==='')source.token=config.hallViews[hall].source.token;validateSource(source);if(source.mode==='demo')return send(res,200,{ok:true,message:'Demodaten sind verfügbar.'});const d=await fetchProduction(source,hall);return send(res,200,{ok:true,message:'Anzeige-Abruf und Datenformat erfolgreich geprüft.',preview:{daily:d.daily,weekly:d.weekly,lineCount:d.lines.length,updatedAt:d.updatedAt}});}
+ if(req.method==='POST'&&url.pathname==='/api/proalpha/test'){requireAdmin(req);const b=await body(req);const settings={...config.proalpha,...b.proalpha};if(!settings.token&&!b.proalpha?.clearToken)settings.token=config.proalpha.token;return send(res,200,await probeProalpha(settings));}
+ if(req.method==='POST'&&url.pathname==='/api/test'){requireAdmin(req);const b=await body(req);const hall=hallId(b.hall||config.hall);const source={...config.hallViews[hall].source,...b.source};if(b.source?.clearToken)source.token=b.source.token||'';else if(b.source?.token==='')source.token=config.hallViews[hall].source.token;validateSource(source);if(source.mode==='demo')return send(res,200,{ok:true,message:'Demodaten sind verfügbar.'});const d=await fetchProduction(source,hall);return send(res,200,{ok:true,message:'Anzeige-Abruf und Datenformat erfolgreich geprüft.',preview:{daily:d.daily,weekly:d.weekly,lineCount:d.lines.length,updatedAt:d.updatedAt}});}
  if(req.method==='POST'&&url.pathname==='/api/config'){requireAdmin(req);const b=await body(req);const job=saveQueue.then(()=>saveConfiguration(b));saveQueue=job.catch(()=>{});return send(res,200,await job);}
  if(url.pathname.startsWith('/api/'))return send(res,404,{error:'Nicht gefunden'});
  if(!['GET','HEAD'].includes(req.method))return send(res,405,{error:'Methode nicht erlaubt'});
