@@ -2,6 +2,18 @@
 
 Digitale Produktionsanzeige für Linux-PCs, Raspberry Pi oder einen zentralen Server mit mehreren Browser-Displays. Node.js ab Version 20, keine npm-Abhängigkeiten oder Build-Schritte. Das Original-Sielaff-Logo liegt lokal unter `public/sielaff-logo.svg` (Quelle: https://sielaff.de/fileadmin/Logos/Sielaff-Logo.svg). Die Standortbezeichnung und die drei vorgegebenen Hallen sind Beispiele. Weitere Hallen lassen sich direkt in der Verwaltung anlegen oder kopieren; Namen und Bereiche sind dort bearbeitbar.
 
+## Screenshots
+
+Beispielansichten mit gekennzeichneten Demodaten; keine echten Produktionsdaten.
+
+### Hallenanzeige im Kiosk-Modus
+
+![Hallenanzeige mit Tagesproduktion, Wochenvergleich und Produktionslinien](docs/screenshots/hallenanzeige.png)
+
+### Verwaltung der Hallenansichten
+
+![Verwaltung mit Seitenmenü, Hallenauswahl und Anzeigeeinstellungen](docs/screenshots/verwaltung.png)
+
 ## Start
 
 ```sh
