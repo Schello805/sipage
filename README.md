@@ -215,3 +215,10 @@ Die Verwaltung nutzt die verfügbare Fensterbreite mit linkem Menü und einem In
 `/admin#einrichtung` öffnet den Assistenten. Ohne einen anderen URL-Anker ist er die Startansicht nach der Anmeldung. Für die ausgewählte Halle zeigt er vier Schritte: dauerhaft angelegte Halle, gewählte Anzeigeinhalte, erfolgreich geprüfter Kennzahlen-Abruf und gespeicherte Einstellungen. Ein Demo-Zustand bleibt ausdrücklich als solcher gekennzeichnet. Das bloße Eintragen einer Adresse zählt nicht als Abrufprüfung; die Kennzahlen müssen über „Anzeige-Abruf prüfen“ erfolgreich geladen werden. Die Prüfung gilt für die aktuellen Verbindungsfelder in dieser Sitzung und wird nach Änderungen an ihnen nicht mehr als passend angezeigt.
 
 Die Vorlage für die IT enthält Hallenname, ID und benötigte Leseschnittstellen sowie die offenen Fragen zu Fertigmeldungen und Aggregation. Sie kann kopiert oder als Textdatei heruntergeladen werden. Zugangsdaten sind darin nie enthalten, und die App verschickt keine Nachrichten. Die letzten Schritte erklären Kiosk-Betrieb, Netzwerkausfall-Test und den optionalen Linux-Wochenplan.
+
+
+## Fernansicht und Bearbeitungsumfang
+
+Die Wochenbalken zeigen ihre Mengen dauerhaft an: bei ausreichend hohen Balken kontrastreich innen, bei kleinen oder Nullwerten darüber. Die Platzierung passt sich der tatsächlichen Balkenhöhe beim Größenwechsel an. Im Kiosk-Modus sind Liniennamen, Stückzahlen und Fortschrittsbalken vergrößert. Die Fernlesbarkeit muss am Fernseher unter den tatsächlichen Lichtbedingungen und aus der vorgesehenen Entfernung geprüft werden.
+
+Vollständiges CRUD ist nicht für alle Bereiche umgesetzt: Hallen können erstellt, gelesen, bearbeitet und kopiert werden; das Löschen von Hallen ist bislang nicht vorgesehen. Proalpha wird ausschließlich lesend angesprochen. Produktionsdaten werden in dieser App nicht erstellt, bearbeitet oder gelöscht.
