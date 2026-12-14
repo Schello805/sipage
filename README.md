@@ -233,3 +233,8 @@ Die API verwendet `DELETE /api/halls/{id}` und `POST /api/halls/{id}/restore` un
 Server-Caches der gelöschten Hallen werden bereinigt. Online-Displays entfernen auch ihre Browser-Snapshots beim nächsten Konfigurationsabruf und zeigen bei entfernten Hallen einen Hinweis, statt auf eine fremde Halle auszuweichen. Ein vollständig offline befindliches Display kann die Löschung erst nach Wiederverbindung erkennen und zeigt bis dahin gegebenenfalls seinen ausdrücklich gekennzeichneten alten Datenstand.
 
 „Adapter-Token entfernen“, „Datenquelle entfernen“, „Proalpha-Token entfernen“ und „Verbindung entfernen“ sind speicherbare Änderungen der lokalen App-Konfiguration. Beim Entfernen eines Adapter-Tokens wird der Livebetrieb der Halle deaktiviert; sie wechselt zu Demodaten. Bei Quellenänderungen wird der zugehörige Servercache entfernt. Leere Token-Felder ohne Entfernen-Aktion behalten vorhandene Schlüssel bei. Texte lassen sich durch Leeren der Eingabefelder entfernen; Module werden durch die Schalter deaktiviert. Globale Geräte- und Programmeinstellungen bleiben einzelne bearbeitbare Einstellungen und sind keine separaten ERP-Datensätze. Es werden keine Produktionsdatensätze im ERP verändert oder gelöscht.
+
+
+### Speichern ohne verdeckte Inhalte
+
+Die Speichern-Leiste steht am normalen Formularende und schwebt nicht über den Eingabefeldern. Ein zusätzlicher Speichern-Button in der Kopfzeile ist nach der Anmeldung verfügbar. Beide Buttons speichern dieselben Hallenentwürfe und Geräteeinstellungen und werden während des Speicherns gemeinsam deaktiviert.
