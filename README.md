@@ -4,7 +4,7 @@ Digitale Produktionsanzeige für Linux-PCs, Raspberry Pi oder einen zentralen Se
 
 ## Screenshots
 
-Beispielansichten mit gekennzeichneten Demodaten; keine echten Produktionsdaten.
+Aktuelle Beispielansichten (Version 1.4.0) mit gekennzeichneten Demodaten; keine echten Produktionsdaten. Die Hallenanzeige zeigt dauerhaft sichtbare Balkenwerte und verstärkte Linienanzeigen.
 
 ### Hallenanzeige im Kiosk-Modus
 
