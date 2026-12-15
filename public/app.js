@@ -19,7 +19,7 @@ function applyConfig(){const v=view();if(!v)return;for(const key of ['daily','we
 const details=document.querySelector('.detail-grid');details.hidden=!v.widgets.weekly&&!v.widgets.lines;details.classList.toggle('single',!v.widgets.weekly||!v.widgets.lines);
 const hall=config.halls.find(h=>h.id===currentHall);$('hallArea').textContent=hall?.area||'';$('kioskLink').href=`/?hall=${encodeURIComponent(currentHall)}&kiosk=1`;if(params.get('kiosk')==='1')$('kioskLink').hidden=true;
 }
-function configure(c){
+function configure(c){applyBranding(c.branding);
  const old=stored(CONFIG_KEY);for(const hall of old?.halls||[])if(!c.halls.some(h=>h.id===hall.id)){try{localStorage.removeItem('sipage.data.v2.'+hall.id);}catch{}}
  config=c;const fixed=params.get('hall');if(fixed&&(!currentHall||currentHall===fixed)&&!c.halls.some(h=>h.id===fixed)){lastData=null;hideProduction();$('noticeWidget').hidden=true;$('pageTitle').textContent='Halle nicht verfügbar';$('pageDescription').textContent='Diese Hallenansicht wurde entfernt. Bitte eine andere Halle auswählen.';$('hallSelect').replaceChildren(...c.halls.map(h=>{const o=el('option','',h.name);o.value=h.id;return o;}));$('hallSelect').selectedIndex=-1;remember(CONFIG_KEY,c);throw new Error('Die angeforderte Halle existiert nicht mehr.');}
 if(!config.halls.some(h=>h.id===currentHall))currentHall=config.halls.some(h=>h.id===params.get('hall'))?params.get('hall'):config.hall;$('hallSelect').replaceChildren(...config.halls.map(h=>{const o=el('option','',h.name);o.value=h.id;return o;}));$('hallSelect').value=currentHall;applyConfig();$('versionLabel').textContent='Version '+(config.version||'1.1.0');}

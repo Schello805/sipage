@@ -32,3 +32,8 @@ test('Dynamic hall definitions keep stable IDs and reject duplicates or accident
  const c=migrateConfig();const definitions=[...c.halls,{id:'halle-ost',name:'Halle Ost',area:'Verpackung'}];const saved=migrateConfig({...c,halls:definitions,hallViews:{...c.hallViews,'halle-ost':normalizeView({notice:'Nur Ost'})}});assert.equal(saved.halls.length,4);assert.equal(saved.hallViews['halle-ost'].notice,'Nur Ost');assert.equal(saved.halls[1].target,320);
  assert.throws(()=>validateHalls([...definitions,{id:'halle-ost',name:'Andere Halle'}]),/eindeutig/);assert.throws(()=>validateHalls([...definitions,{id:'andere',name:'HALLE OST'}]),/eindeutig/);assert.throws(()=>validateHalls(definitions.slice(1),c.halls),/entfernt/);assert.throws(()=>validateHalls([{id:'../secret',name:'Unsicher'}]),/Hallen-IDs/);
 });
+
+test('Logo decoding accepts local raster images and rejects active content or oversized payloads',async()=>{
+ const {decodeLogo}=await import('../branding.mjs');const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+ const result=decodeLogo({base64:png});assert.equal(result.mime,'image/png');assert.match(result.url,/^\/branding\/[a-f0-9]{64}\.png$/);assert.throws(()=>decodeLogo({base64:Buffer.from('<svg onload="alert(1)"></svg>').toString('base64')}),/PNG/);assert.throws(()=>decodeLogo({base64:'A'.repeat(2800001)}),/2 MB/);
+});

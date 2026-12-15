@@ -1,17 +1,17 @@
 <!doctype html>
 <html lang="de">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111513"><title>Sielaff · Hallenmonitor</title><link rel="preload" href="/inter-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/styles.css"><script src="/app.js" defer></script></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111513"><title>SIPAGE · Hallenmonitor</title><link rel="preload" href="/inter-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/styles.css"><script src="/branding.js" defer></script><script src="/app.js" defer></script></head>
 <body>
 <aside class="sidebar">
- <a class="brand" href="/" aria-label="Sielaff Startseite"><img src="/sielaff-logo.svg" alt="Sielaff"></a>
+ <a class="brand" href="/" aria-label="SIPAGE Startseite"><span data-brand-logo><span class="brand-wordmark">SIPAGE</span></span></a>
  <div class="workspace-label">PRODUKTION</div>
  <button class="nav-item active" id="overviewBtn"><span class="nav-icon">▦</span> Hallenübersicht <span class="nav-dot"></span></button>
  <div class="nav-divider"></div><div class="workspace-label">STANDORT</div>
  <div class="location"><span class="location-icon">⌖</span><div>Herrieden<span>Deutschland</span></div></div>
- <div class="sidebar-bottom"><div class="system-status"><i></i> System bereit</div><div class="sidebar-foot">Sielaff Hallenmonitor<span id="versionLabel">Version 1.4.1</span></div></div>
+ <div class="sidebar-bottom"><div class="system-status"><i></i> System bereit</div><div class="sidebar-foot">Sielaff Hallenmonitor<span id="versionLabel">Version 1.5.0</span></div></div>
 </aside>
 <div class="app-shell">
- <header class="topbar"><a class="compact-brand" href="/" aria-label="Sielaff Startseite"><img src="/sielaff-logo.svg" alt="Sielaff"></a><div class="breadcrumb">Produktion <span>/</span> <strong>Hallenübersicht</strong></div><div class="header-actions"><span class="live-badge"><i></i> LIVE-ANSICHT</span><a class="kiosk-link" id="kioskLink" href="/?hall=halle-01&amp;kiosk=1">⛶ Kiosk-Ansicht</a><button class="icon-button" id="fullscreenBtn" title="Vollbild" aria-label="Vollbild umschalten">⛶</button><a class="settings-button" href="/admin"><span>⚙</span> Verwaltung</a></div></header>
+ <header class="topbar"><a class="compact-brand" href="/" aria-label="SIPAGE Startseite"><span data-brand-logo><span class="brand-wordmark">SIPAGE</span></span></a><div class="breadcrumb">Produktion <span>/</span> <strong>Hallenübersicht</strong></div><div class="header-actions"><span class="live-badge"><i></i> LIVE-ANSICHT</span><a class="kiosk-link" id="kioskLink" href="/?hall=halle-01&amp;kiosk=1">⛶ Kiosk-Ansicht</a><button class="icon-button" id="fullscreenBtn" title="Vollbild" aria-label="Vollbild umschalten">⛶</button><a class="settings-button" href="/admin"><span>⚙</span> Verwaltung</a></div></header>
  <main>
  <section class="page-heading"><div><div class="eyebrow">ALLES IM BLICK. GEMEINSAM VORAUS.</div><h1 id="pageTitle">Unsere Produktion<span>.</span></h1><p id="pageDescription">Transparenz auf einen Blick. Für ein starkes Team.</p></div><div class="clock-block"><div id="clock">--:--<span>:--</span></div><div id="date"></div></div></section>
  <section class="toolbar"><div class="hall-control"><span class="building-icon">▥</span><label class="sr-only" for="hallSelect">Halle wählen</label><select id="hallSelect"></select><span class="toolbar-separator"></span><span id="hallArea">Endmontage</span></div><div class="data-status"><span class="demo-tag" id="modeBadge">DEMODATEN</span><span id="refreshStatus">Wird aktualisiert …</span><button id="refreshBtn" class="refresh-button" aria-label="Daten aktualisieren">↻</button></div></section>
@@ -26,7 +26,7 @@
   <article class="card lines-card" id="linesWidget"><div class="section-card-heading"><div><div class="eyebrow">HIER ENTSTEHT QUALITÄT</div><h2>Unsere Linien</h2></div><span class="line-count">03</span></div><div id="linesList"></div><div class="lines-footer"><span class="pulse-dot"></span><span id="linesFooter">Gemeinsam im Takt.</span></div></article>
  </section>
  <section class="notice" id="noticeWidget"><div class="notice-symbol">↗</div><div><span>GUT ZU WISSEN</span><h3 id="noticeTitle">Gemeinsam besser. Jeden Tag.</h3><p id="noticeDetail">Sicherheit beginnt bei uns allen. Bitte die markierten Laufwege freihalten.</p></div><div class="notice-decoration" aria-hidden="true">s.</div></section>
- <footer><span><strong>SIELAFF</strong> <span class="footer-divider">|</span> Qualität entsteht im Team.</span><span id="footerSource">Beispieldaten · Keine Verbindung zu Proalpha</span></footer>
+ <footer><span><strong>SIPAGE</strong> <span class="footer-divider">|</span> Qualität entsteht im Team.</span><span id="footerSource">Beispieldaten · Keine Verbindung zu Proalpha</span></footer>
  </main>
 </div>
 

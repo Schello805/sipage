@@ -1,11 +1,11 @@
 {
   "name": "sielaff-hallenmonitor",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "private": true,
   "description": "Digital Signage f\u00fcr Produktionshallen",
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check config.mjs && node --check power.mjs && node --check schedule.mjs && node --check updates.mjs && node --check proalpha.mjs && node --check public/app.js && node --check public/admin.js && node --check public/sw.js",
+    "check": "node --check server.mjs && node --check config.mjs && node --check power.mjs && node --check schedule.mjs && node --check updates.mjs && node --check proalpha.mjs && node --check public/app.js && node --check public/admin.js && node --check public/sw.js && node --check branding.mjs && node --check public/branding.js",
     "test": "node --test test/*.test.mjs"
   },
   "engines": {

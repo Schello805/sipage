@@ -24,7 +24,7 @@ export function migrateConfig(saved={}){
  // Preserve the example figures of the original three halls during migration.
  for(const hall of halls){const original=(saved.halls||defaultHalls).find(h=>h.id===hall.id);if(Number.isFinite(original?.target)&&Number.isFinite(original?.actual)){hall.target=original.target;hall.actual=original.actual;}}
  const old={...defaultView,...saved,widgets:{...defaultView.widgets,...saved.widgets},source:{...defaultView.source,...saved.source}};
- return {deletedHalls:saved.deletedHalls||{},halls,hall:halls.some(h=>h.id===saved.hall)?saved.hall:halls[0].id,hallViews:Object.fromEntries(halls.map(h=>[h.id,normalizeView(saved.hallViews?.[h.id]||old)])),proalpha:{url:'',company:'',token:'',paths:{},...saved.proalpha},power:{...structuredClone(defaultPower),...saved.power}};
+ return {branding:saved.branding||{logo:null,alt:'Firmenlogo'},deletedHalls:saved.deletedHalls||{},halls,hall:halls.some(h=>h.id===saved.hall)?saved.hall:halls[0].id,hallViews:Object.fromEntries(halls.map(h=>[h.id,normalizeView(saved.hallViews?.[h.id]||old)])),proalpha:{url:'',company:'',token:'',paths:{},...saved.proalpha},power:{...structuredClone(defaultPower),...saved.power}};
 }
 export function publicView(view){return {...view,source:{mode:view.source.mode,revision:sourceRevision(view.source)}};}
 export function secretView(view){return {...view,source:{...view.source,token:undefined,hasToken:!!view.source.token}};}

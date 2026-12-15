@@ -111,3 +111,15 @@ test('Application CRUD deletes and restores halls, protects the last hall and cl
  await request('/api/halls/halle-01','DELETE');await request('/api/halls/halle-02','DELETE');assert.equal((await request('/api/halls/halle-03','DELETE')).status,400);await stop();await start();const after=await (await fetch(base+'/api/config')).json();assert.equal(after.halls.length,1);assert.equal(after.hall,'halle-03');assert.ok(methods.every(m=>m==='GET'));
  }finally{if(child)await stop();await new Promise(r=>mock.close(r));await rm(temp,{recursive:true,force:true});}
 });
+
+test('Logo upload, replacement and deletion are admin-only and never accept arbitrary public URLs',async()=>{
+ const temp=await mkdtemp(path.join(os.tmpdir(),'hallmonitor-logo-'));const reserve=http.createServer();await listen(reserve);const port=reserve.address().port;await new Promise(r=>reserve.close(r));const base=`http://127.0.0.1:${port}`;
+ const child=spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:String(port),HOST:'127.0.0.1',ADMIN_PASSWORD:'password',CONFIG_FILE:path.join(temp,'config.json')},stdio:['ignore','pipe','pipe']});
+ try{await new Promise(resolve=>child.stdout.once('data',resolve));const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';const payload={base64:png,alt:'Testfirma'};
+ assert.equal((await fetch(base+'/api/admin/logo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})).status,401);
+ const login=await fetch(base+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:'password'})});const headers={'Content-Type':'application/json',Cookie:login.headers.get('set-cookie').split(';')[0]};let r=await fetch(base+'/api/admin/logo',{method:'POST',headers,body:JSON.stringify(payload)});assert.equal(r.status,200);const uploaded=(await r.json()).branding;assert.match(uploaded.logo,/^\/branding\//);assert.equal((await fetch(base+uploaded.logo)).headers.get('content-type'),'image/png');const config=await (await fetch(base+'/api/config')).json();assert.equal(config.branding.alt,'Testfirma');
+ r=await fetch(base+'/api/config',{method:'POST',headers,body:JSON.stringify({hall:'halle-01',branding:{alt:'Neuer Text',logo:'https://external.invalid/logo.svg'}})});assert.equal(r.status,200);assert.equal((await (await fetch(base+'/api/config')).json()).branding.logo,uploaded.logo);
+ r=await fetch(base+'/api/admin/logo',{method:'POST',headers,body:JSON.stringify({base64:Buffer.from('<svg/>').toString('base64')})});assert.equal(r.status,400);assert.equal((await (await fetch(base+'/api/config')).json()).branding.logo,uploaded.logo);
+ r=await fetch(base+'/api/admin/logo',{method:'DELETE',headers});assert.equal(r.status,200);assert.equal((await (await fetch(base+'/api/config')).json()).branding.logo,null);assert.equal((await fetch(base+uploaded.logo)).status,404);
+ }finally{child.kill('SIGTERM');await once(child,'exit');await rm(temp,{recursive:true,force:true});}
+});

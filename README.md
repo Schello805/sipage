@@ -4,7 +4,7 @@ Digitale Produktionsanzeige für Linux-PCs, Raspberry Pi oder einen zentralen Se
 
 ## Screenshots
 
-Aktuelle Beispielansichten (Version 1.4.1) mit gekennzeichneten Demodaten; keine echten Produktionsdaten. Die Hallenanzeige zeigt dauerhaft sichtbare Balkenwerte und verstärkte Linienanzeigen. In der Verwaltung stehen die Speichern-Buttons oben und am Formularende, ohne Inhalte zu überdecken.
+Aktuelle Beispielansichten (Version 1.5.0, ohne Firmenlogo) mit gekennzeichneten Demodaten; keine echten Produktionsdaten. Die Hallenanzeige zeigt dauerhaft sichtbare Balkenwerte und verstärkte Linienanzeigen. In der Verwaltung stehen die Speichern-Buttons oben und am Formularende, ohne Inhalte zu überdecken.
 
 ### Hallenanzeige im Kiosk-Modus
 
@@ -13,6 +13,10 @@ Aktuelle Beispielansichten (Version 1.4.1) mit gekennzeichneten Demodaten; keine
 ### Geführte Einrichtung
 
 ![Einrichtungsassistent mit Fortschritt und IT-Anfrage](docs/screenshots/einrichtung.png)
+
+### Logo-Verwaltung
+
+![Logo-Verwaltung mit neutraler Vorschau und Upload](docs/screenshots/logo-verwaltung.png)
 
 ### Verwaltung der Hallenansichten
 
@@ -238,3 +242,12 @@ Server-Caches der gelöschten Hallen werden bereinigt. Online-Displays entfernen
 ### Speichern ohne verdeckte Inhalte
 
 Die Speichern-Leiste steht am normalen Formularende und schwebt nicht über den Eingabefeldern. Ein zusätzlicher Speichern-Button in der Kopfzeile ist nach der Anmeldung verfügbar. Beide Buttons speichern dieselben Hallenentwürfe und Geräteeinstellungen und werden während des Speicherns gemeinsam deaktiviert.
+
+
+## Logo verwalten
+
+Unter `/admin#logo` können Administratoren ein Firmenlogo hochladen, ersetzen und entfernen. Ohne Logo wird neutral **SIPAGE** angezeigt. Die Einstellung gilt für alle Hallen und für die Verwaltung. Unterstützt sind PNG, JPEG und WebP bis 2 MB; SVG wird nicht als Upload angenommen. Das Bild wird vor dem Upload im Browser geprüft. Ein transparenter Hintergrund ist für die dunkle Anzeige sinnvoll.
+
+Upload und Entfernen speichern sofort; dabei bleiben andere offene Hallenentwürfe erhalten. Der Alternativtext ist bearbeitbar und kann über „Einstellungen speichern“ übernommen werden. Die App speichert die Bilddatei ausschließlich lokal unter `data/branding/`, mit einer aus dem Inhalt berechneten Dateikennung. Nur das aktuelle Logo wird über die öffentliche Bildroute ausgeliefert; ersetzte und entfernte Dateien werden gelöscht. Datenverzeichnis und hochgeladene Logos werden nicht auf GitHub veröffentlicht.
+
+Displays übernehmen die globale Logo-Konfiguration beim nächsten Abruf innerhalb von 30 Sekunden. Das Dashboard hält auch das Logo über seinen Service Worker offline vor, nachdem es einmal geladen wurde. Ein offline befindliches Display kann eine Logoänderung erst nach erneuter Verbindung übernehmen. Die GitHub-Screenshots werden mit einer getrennten Demoinstanz ohne konfiguriertes Firmenlogo erstellt.

@@ -3,6 +3,7 @@ import {readFile,writeFile,mkdir,rename,rm} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {decodeLogo} from './branding.mjs';
 import {probeProalpha,endpointUrl,readJson,serverAddress} from './proalpha.mjs';
 import {defaultView,migrateConfig,normalizeView,publicView,secretView,sourceRevision,validateHalls} from './config.mjs';
 import {validatePower} from './schedule.mjs';
@@ -25,7 +26,7 @@ function send(res,status,data){res.writeHead(status,{'Content-Type':'application
 function sessionToken(req){return req.headers.cookie?.split('; ').find(x=>x.startsWith('session='))?.slice(8);}
 function authorized(req){const token=sessionToken(req);return !!token&&sessions.get(token)>Date.now();}
 function requireAdmin(req){if(!authorized(req))throw Object.assign(new Error('Bitte zuerst als Administrator anmelden.'),{status:401});}
-async function body(req){let s='';for await(const chunk of req){s+=chunk;if(s.length>1000000)throw new Error('Anfrage zu groß');}try{return JSON.parse(s||'{}');}catch{throw new Error('Die Anfrage enthält kein gültiges JSON.');}}
+async function body(req){let s='';for await(const chunk of req){s+=chunk;if(s.length>3000000)throw new Error('Anfrage zu groß');}try{return JSON.parse(s||'{}');}catch{throw new Error('Die Anfrage enthält kein gültiges JSON.');}}
 function hallId(value){if(!config.halls.some(h=>h.id===value))throw new Error('Unbekannte Halle');return value;}
 function validateSource(source){if(!['demo','api'].includes(source.mode))throw new Error('Ungültiger Datenmodus');if(source.mode==='api'){serverAddress(source.url);endpointUrl(source.url,source.endpoint);}}
 function validateProduction(d){const quantity=v=>Number.isFinite(v)&&v>=0;const pair=v=>v&&quantity(v.actual)&&quantity(v.target);if(!d||!pair(d.daily)||!pair(d.weekly)||!Array.isArray(d.weekly.days)||!d.weekly.days.length||d.weekly.days.length>7||!d.weekly.days.every(v=>pair(v)&&typeof v.day==='string'&&v.day.length<=12)||!Array.isArray(d.lines)||!d.lines.every(v=>pair(v)&&typeof v.name==='string'&&v.name.length<=70&&typeof v.product==='string'&&v.product.length<=100&&['running','changeover','stopped'].includes(v.status))||(d.updatedAt&&!Number.isFinite(Date.parse(d.updatedAt))))throw new Error('Datenformat unvollständig: daily/weekly brauchen nichtnegative Zahlen actual und target; weekly.days braucht 1–7 Tage mit Zahlen; lines braucht Name, Produkt, Zahlen und gültigen Status.');return d;}
@@ -33,7 +34,7 @@ async function fetchProduction(source,hall,hallList=config.halls){validateSource
 async function production(hall){const source=config.hallViews[hall].source;if(source.mode==='demo')return demo(hall);const revision=sourceRevision(source);try{const data=await fetchProduction(source,hall);const entry={revision,cachedAt:new Date().toISOString(),data};productionCache.set(hall,entry);try{await atomicJson(path.join(dataDir,'cache',hall+'.json'),entry);}catch{console.error('Produktionscache konnte nicht gespeichert werden.');}return data;}catch(e){let entry=productionCache.get(hall);if(!entry){try{entry=JSON.parse(await readFile(path.join(dataDir,'cache',hall+'.json'),'utf8'));validateProduction(entry.data);}catch{entry=null;}}
  if(entry?.revision===revision)return {...entry.data,stale:true,cachedAt:entry.cachedAt,lastError:e.message};throw e;}}
 function adminConfig(){const views=Object.fromEntries(config.halls.map(h=>[h.id,secretView(config.hallViews[h.id])]));return {...config,...views[config.hall],deletedHalls:Object.values(config.deletedHalls).map(v=>({id:v.hall.id,name:v.hall.name,deletedAt:v.deletedAt})),hallViews:views,proalpha:{...config.proalpha,token:undefined,hasToken:!!config.proalpha.token},halls:config.halls,version,projectUrl};}
-function displayConfig(hall){const views=Object.fromEntries(config.halls.map(h=>[h.id,publicView(config.hallViews[h.id])]));return {hall:config.hall,...views[hall],views,halls:config.halls,version};}
+function displayConfig(hall){const views=Object.fromEntries(config.halls.map(h=>[h.id,publicView(config.hallViews[h.id])]));return {hall:config.hall,...views[hall],views,branding:config.branding,halls:config.halls,version};}
 async function saveConfiguration(b){
  const next=structuredClone(config);next.halls=b.halls?validateHalls(b.halls,config.halls):next.halls;
  for(const h of next.halls)if(Object.hasOwn(config.deletedHalls,h.id))throw new Error('Diese Hallen-ID liegt im Papierkorb. Bitte die Halle wiederherstellen oder eine andere ID wählen.');
@@ -50,6 +51,7 @@ async function saveConfiguration(b){
   next.hallViews[id]=view;
  }
  for(const id of Object.keys(changes))checkHall(id);
+ if(b.branding)next.branding={...next.branding,alt:String(b.branding.alt||'Firmenlogo').slice(0,100)};
  if(b.proalpha){next.proalpha={...config.proalpha,...b.proalpha};if(b.proalpha.clearToken)next.proalpha.token=b.proalpha.token||'';else if(!b.proalpha.token)next.proalpha.token=config.proalpha.token;delete next.proalpha.clearToken;if(next.proalpha.url)serverAddress(next.proalpha.url);}
  if(b.power){next.power=validatePower(b.power);if(next.power.enabled){const status=await powerStatus(next.power,dataDir);if(!status.helperReady)throw new Error(status.message);}}
  const changedSources=next.halls.filter(h=>!config.hallViews[h.id]||sourceRevision(next.hallViews[h.id].source)!==sourceRevision(config.hallViews[h.id].source)).map(h=>h.id);await atomicJson(configFile,next);config=next;for(const id of changedSources){productionCache.delete(id);try{await rm(path.join(dataDir,'cache',id+'.json'),{force:true});}catch{console.error('Veralteter Quellen-Cache konnte nicht entfernt werden.');}}return {ok:true};
@@ -62,6 +64,13 @@ async function deleteHall(id){
 async function restoreHall(id){
  if(!Object.hasOwn(config.deletedHalls,id))throw new Error('Diese Halle liegt nicht im Papierkorb.');const next=structuredClone(config),saved=next.deletedHalls[id];next.halls=validateHalls([...next.halls,saved.hall],next.halls);next.hallViews[id]=saved.view;delete next.deletedHalls[id];await atomicJson(configFile,next);config=next;return {ok:true};
 }
+async function updateLogo(input){
+ const next=structuredClone(config);let logo;
+ if(input){logo=decodeLogo(input);await mkdir(path.join(dataDir,'branding'),{recursive:true});await writeFile(path.join(dataDir,'branding',logo.file),logo.bytes,{mode:0o600});next.branding={logo:logo.url,alt:String(input.alt||'Firmenlogo').slice(0,100)};}
+ else next.branding={logo:null,alt:'Firmenlogo'};
+ const old=config.branding.logo;await atomicJson(configFile,next);config=next;if(old&&old!==next.branding.logo&&/^\/branding\/[a-f0-9]{64}\.(png|jpg|webp)$/.test(old)){try{await rm(path.join(dataDir,old.slice(1)),{force:true});}catch{}}
+ return {ok:true,branding:next.branding};
+}
 const server=http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://localhost');
  if(req.method==='POST'&&url.pathname==='/api/login'){
@@ -70,6 +79,8 @@ const server=http.createServer(async(req,res)=>{try{
  loginAttempts.delete(ip);for(const [key,expiry] of sessions)if(expiry<Date.now())sessions.delete(key);const token=crypto.randomBytes(32).toString('hex');sessions.set(token,Date.now()+8*3600000);res.setHeader('Set-Cookie',`session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${process.env.COOKIE_SECURE==='1'?'; Secure':''}`);return send(res,200,{ok:true});}
  const hallAction=/^\/api\/halls\/([a-z0-9][a-z0-9-]{0,62})(\/restore)?$/.exec(url.pathname);
  if(hallAction&&((req.method==='DELETE'&&!hallAction[2])||(req.method==='POST'&&hallAction[2]))){requireAdmin(req);const job=saveQueue.then(()=>hallAction[2]?restoreHall(hallAction[1]):deleteHall(hallAction[1]));saveQueue=job.catch(()=>{});return send(res,200,await job);}
+ if(url.pathname==='/api/admin/logo'&&['POST','DELETE'].includes(req.method)){requireAdmin(req);const input=req.method==='POST'?await body(req):null;const job=saveQueue.then(()=>updateLogo(input));saveQueue=job.catch(()=>{});return send(res,200,await job);}
+ if(req.method==='GET'&&/^\/branding\/[a-f0-9]{64}\.(png|jpg|webp)$/.test(url.pathname)){if(url.pathname!==config.branding.logo)return send(res,404,{error:'Logo nicht vorhanden'});const image=await readFile(path.join(dataDir,url.pathname.slice(1)));res.writeHead(200,{'Content-Type':url.pathname.endsWith('.png')?'image/png':url.pathname.endsWith('.jpg')?'image/jpeg':'image/webp','Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'});return res.end(image);}
  if(req.method==='GET'&&url.pathname==='/api/session')return send(res,200,{authenticated:authorized(req)});
  if(req.method==='POST'&&url.pathname==='/api/logout'){sessions.delete(sessionToken(req));res.setHeader('Set-Cookie','session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');return send(res,200,{ok:true});}
  if(req.method==='GET'&&url.pathname==='/api/admin/config'){requireAdmin(req);return send(res,200,adminConfig());}
@@ -83,7 +94,7 @@ const server=http.createServer(async(req,res)=>{try{
  if(req.method==='POST'&&url.pathname==='/api/config'){requireAdmin(req);const b=await body(req);const job=saveQueue.then(()=>saveConfiguration(b));saveQueue=job.catch(()=>{});return send(res,200,await job);}
  if(url.pathname.startsWith('/api/'))return send(res,404,{error:'Nicht gefunden'});
  if(!['GET','HEAD'].includes(req.method))return send(res,405,{error:'Methode nicht erlaubt'});
- const files={'/':'index.html','/admin':'admin.html','/admin.js':'admin.js','/app.js':'app.js','/styles.css':'styles.css','/sielaff-logo.svg':'sielaff-logo.svg','/sw.js':'sw.js','/inter-latin.woff2':'inter-latin.woff2','/inter-license.txt':'inter-license.txt'};const file=files[url.pathname];if(!file)return send(res,404,{error:'Nicht gefunden'});
+ const files={'/':'index.html','/admin':'admin.html','/admin.js':'admin.js','/app.js':'app.js','/branding.js':'branding.js','/styles.css':'styles.css','/sielaff-logo.svg':'sielaff-logo.svg','/sw.js':'sw.js','/inter-latin.woff2':'inter-latin.woff2','/inter-license.txt':'inter-license.txt'};const file=files[url.pathname];if(!file)return send(res,404,{error:'Nicht gefunden'});
  const content=await readFile(path.join(root,'public',file));res.writeHead(200,{'Content-Type':file.endsWith('.woff2')?'font/woff2':file.endsWith('.txt')?'text/plain; charset=utf-8':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css':'text/javascript','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Content-Security-Policy':file.endsWith('.svg')?"default-src 'none'; style-src 'unsafe-inline'; sandbox":"default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; worker-src 'self'; frame-ancestors 'none'"});res.end(req.method==='HEAD'?undefined:content);
  }catch(e){send(res,e.status||400,{error:e.message});}});
 server.listen(Number(process.env.PORT)||3000,process.env.HOST||'0.0.0.0',()=>console.log(`Hallenmonitor ${version} läuft auf http://localhost:${process.env.PORT||3000}`));
